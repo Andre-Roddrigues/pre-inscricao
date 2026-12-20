@@ -9,7 +9,7 @@ export function SiteHeader() {
         </div>
         <div className="min-w-0">
           <p className="font-display text-base font-bold leading-tight tracking-tight">UNITEC · POLITEC</p>
-          <p className="truncate text-xs text-white/70">Instituto Politécnico Unitec · Formação em Moçambique</p>
+          <p className="truncate text-xs text-white/70">Pré-inscrições online · Formação em Moçambique</p>
         </div>
       </div>
     </header>

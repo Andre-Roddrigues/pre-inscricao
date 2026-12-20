@@ -58,10 +58,10 @@ const ESTADO_INICIAL: Estado = {
 };
 
 const TITULOS = [
-  { titulo: "Comece a construir o seu futuro.", apoio: "Preencha os seus dados para conhecer as nossas oportunidades de formação." },
-  { titulo: "Onde pretende estudar?", apoio: "Escolha a instituição e, se aplicável, a modalidade." },
-  { titulo: "Qual é o curso que pretende frequentar?", apoio: "Seleccione o curso da sua preferência." },
-  { titulo: "Está quase!", apoio: "Confirme os seus dados e autorize o contacto." },
+  { titulo: "Comece a sua pré-inscrição.", apoio: "Preencha os seus dados para iniciar a sua pré-inscrição e conhecer as nossas oportunidades de formação." },
+  { titulo: "Onde pretende fazer a sua pré-inscrição?", apoio: "Escolha a instituição. Se for a UNITEC, indique também a modalidade pretendida." },
+  { titulo: "Qual é o curso que pretende frequentar?", apoio: "Seleccione o curso para concluir a sua pré-inscrição." },
+  { titulo: "Está quase! Confirme a sua pré-inscrição.", apoio: "Revise os seus dados, autorize o contacto e envie a sua pré-inscrição." },
 ];
 
 export function PreinscricaoWizard() {
@@ -183,10 +183,11 @@ export function PreinscricaoWizard() {
           <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-success/15 text-success">
             <CheckCircle2 className="h-9 w-9" />
           </div>
-          <h2 className="font-display text-2xl font-bold text-darkBlue">Registo guardado!</h2>
+          <h2 className="font-display text-2xl font-bold text-darkBlue">Pré-inscrição feita com sucesso!</h2>
           <p className="mt-2 max-w-sm text-muted-foreground">
-            A sua referência é <span className="font-semibold text-foreground">{concluido.referencia}</span>. Se o WhatsApp
-            não abriu, use o botão abaixo para enviar a mensagem.
+            A sua pré-inscrição foi registada. A sua referência é{" "}
+            <span className="font-semibold text-foreground">{concluido.referencia}</span>. Para concluir, envie a mensagem
+            no WhatsApp à equipa da {estado.instituicao}. Se o WhatsApp não abriu, use o botão abaixo.
           </p>
           <a
             href={concluido.link}
@@ -194,7 +195,7 @@ export function PreinscricaoWizard() {
             rel="noopener noreferrer"
             className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 text-base font-semibold text-white shadow-card transition hover:brightness-95 sm:w-auto"
           >
-            <MessageCircle className="h-5 w-5" /> Abrir WhatsApp
+            <MessageCircle className="h-5 w-5" /> Concluir no WhatsApp
           </a>
         </div>
       </Card>
@@ -269,14 +270,14 @@ export function PreinscricaoWizard() {
               className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-8 font-semibold text-white shadow-card transition hover:brightness-95 disabled:opacity-60"
             >
               {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <MessageCircle className="h-5 w-5" />}
-              Confirmar e continuar para WhatsApp
+              Confirmar pré-inscrição e continuar para WhatsApp
             </button>
           )}
         </div>
       </Card>
 
       <p className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="h-4 w-4" /> Os seus dados são usados apenas para contacto sobre a formação.
+        <ShieldCheck className="h-4 w-4" /> Os seus dados são usados apenas para processar a sua pré-inscrição e para contacto sobre a formação.
       </p>
     </>
   );
@@ -292,7 +293,7 @@ function Progresso({ passo }: { passo: number }) {
   return (
     <div className="mb-5">
       <div className="mb-2 flex items-center justify-between text-sm font-medium">
-        <span className="text-darkBlue">Passo {passo} de {TOTAL_PASSOS}</span>
+        <span className="text-darkBlue">Pré-inscrição · Passo {passo} de {TOTAL_PASSOS}</span>
         <span className="text-muted-foreground">{Math.round((passo / TOTAL_PASSOS) * 100)}%</span>
       </div>
       <div className="flex gap-2">
@@ -335,7 +336,7 @@ function Campo({
 }
 
 const inputClass =
-  "h-14 w-full rounded-xl border border-input bg-background px-4 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-ring/25 aria-[invalid=true]:border-destructive";
+  "h-14 w-full border border-1 rounded-xl border border-primary/50 bg-background px-4 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-ring/25 aria-[invalid=true]:border-destructive";
 
 /* ================= Passo 1 — Dados pessoais ================= */
 
@@ -352,7 +353,7 @@ function PassoDados({ estado, atualizar, erros }: PassoProps) {
         <input
           className={inputClass}
           autoComplete="name"
-          placeholder="Ex.: Maria Joaquim Mabunda"
+          placeholder="Nome completo"
           value={estado.nome}
           aria-invalid={!!erros.nome}
           onChange={(e) => atualizar({ nome: e.target.value })}
@@ -365,7 +366,7 @@ function PassoDados({ estado, atualizar, erros }: PassoProps) {
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          placeholder="84 123 4567 ou +258 84 123 4567"
+          placeholder="Contacto"
           value={estado.telefone}
           aria-invalid={!!erros.telefone}
           onChange={(e) => atualizar({ telefone: e.target.value })}
