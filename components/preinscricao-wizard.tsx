@@ -54,7 +54,7 @@ const ESTADO_INICIAL: Estado = {
   instituicao: null,
   modalidade: null,
   curso: null,
-  consentimento: false,
+  consentimento: true,
 };
 
 const TITULOS = [
