@@ -27,3 +27,12 @@ Tudo o que muda por ambiente está em `.env.local` (ver `config/routes.ts`):
 - Parâmetros UTM (`utm_source`, `utm_campaign`, …) são lidos da URL e enviados com o registo.
 - O formato de cada curso deve ser `{ id, nome, duracao?, mensalidade?, descricao?, preco? }`.
 - Persistência: `app/api/leads/route.ts` ainda não grava numa base de dados; ver o TODO no ficheiro.
+
+## Painel administrativo
+
+- Entrar em `/login` com `ADMIN_EMAIL` e `ADMIN_PASSWORD` (definidos em `.env.local`).
+- `/admin`: indicadores (total, POLITEC, UNITEC, presencial/online, hoje, últimos 7 dias).
+- `/admin/leads`: lista com pesquisa, filtros, paginação, exportação para Excel/CSV e detalhe com estado e observações.
+- A sessão é um cookie HTTP-only assinado com `SESSION_SECRET`, válido 12 horas.
+- As chamadas ao backend (`/marketing/leads`) usam `BACKEND_ADMIN_TOKEN`, que deve ser preenchido com o token de administrador do backend.
+- Nunca usar prefixo `NEXT_PUBLIC_` nas variáveis de `ADMIN_*`, `SESSION_SECRET` e `BACKEND_*`.
