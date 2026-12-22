@@ -26,7 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="pt-MZ" className={manrope.variable}>
       <body className="min-h-screen antialiased">
         {children}
-        {/* <Footer /> */}
+        <Footer />
       </body>
     </html>
   );
