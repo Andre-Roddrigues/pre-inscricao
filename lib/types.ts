@@ -12,6 +12,7 @@ export type Curso = {
 
 export type Lead = {
   nome: string;
+  apelido?: string;
   telefone: string;
   provincia: string;
   instituicao: Instituicao;

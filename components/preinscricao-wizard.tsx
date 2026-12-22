@@ -25,6 +25,9 @@ import { PROVINCIAS } from "@/lib/provincias";
 import { fetchCursos } from "@/lib/courses";
 import { telefoneValido, validarLead, type ErrosLead } from "@/lib/validation";
 import { linkWhatsApp } from "@/lib/whatsapp";
+import { guardarDadosPessoais, lerDadosPessoais } from "@/lib/storage";
+import { urlRegisto } from "@/lib/registro";
+import { ModalConclusao } from "@/components/preinscricao-modal";
 import type { Curso } from "@/lib/types";
 
 const TOTAL_PASSOS = 4;
@@ -39,6 +42,7 @@ type Origem = {
 
 type Estado = {
   nome: string;
+  apelido: string;
   telefone: string;
   provincia: string;
   instituicao: Instituicao | null;
@@ -49,6 +53,7 @@ type Estado = {
 
 const ESTADO_INICIAL: Estado = {
   nome: "",
+  apelido: "",
   telefone: "",
   provincia: "",
   instituicao: null,
@@ -71,7 +76,12 @@ export function PreinscricaoWizard() {
   const [estado, setEstado] = useState<Estado>(ESTADO_INICIAL);
   const [erros, setErros] = useState<ErrosLead>({});
   const [enviando, setEnviando] = useState(false);
-  const [concluido, setConcluido] = useState<{ referencia: string; link: string } | null>(null);
+  const [concluido, setConcluido] = useState<{
+    referencia: string;
+    link: string;
+    registo: string;
+    instituicao: Instituicao;
+  } | null>(null);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
 
   // Origem do anúncio (UTM) — guardada sem pedir nada ao candidato
@@ -94,11 +104,26 @@ export function PreinscricaoWizard() {
 
   const atualizar = (parcial: Partial<Estado>) => setEstado((e) => ({ ...e, ...parcial }));
 
+  // Se a pessoa já preencheu estes dados neste navegador, reaproveita-os
+  useEffect(() => {
+    const guardado = lerDadosPessoais();
+    if (guardado) {
+      setEstado((e) => ({
+        ...e,
+        nome: guardado.nome,
+        apelido: guardado.apelido,
+        telefone: guardado.telefone,
+        provincia: guardado.provincia,
+      }));
+    }
+  }, []);
+
   /* ---------- validação por passo ---------- */
   const validarPasso = (p: number): ErrosLead => {
     if (p === 1) {
       const e: ErrosLead = {};
-      if (estado.nome.trim().split(/\s+/).filter(Boolean).length < 2) e.nome = "Indique o nome completo (nome e apelido).";
+      if (!estado.nome.trim()) e.nome = "Indique o seu nome.";
+      if (!estado.apelido.trim()) e.apelido = "Indique o seu apelido.";
       if (!telefoneValido(estado.telefone)) e.telefone = "Número inválido. Ex.: 84 123 4567 ou +258 84 123 4567.";
       if (!estado.provincia) e.provincia = "Seleccione a província.";
       return e;
@@ -118,13 +143,25 @@ export function PreinscricaoWizard() {
   const avancar = () => {
     const e = validarPasso(passo);
     setErros(e);
-    if (Object.keys(e).length === 0) irPara(passo + 1);
+    if (Object.keys(e).length === 0) {
+      if (passo === 1) {
+        guardarDadosPessoais({
+          nome: estado.nome.trim(),
+          apelido: estado.apelido.trim(),
+          telefone: estado.telefone.trim(),
+          provincia: estado.provincia,
+        });
+      }
+      irPara(passo + 1);
+    }
   };
 
   /* ---------- submissão ---------- */
+  const nomeCompleto = `${estado.nome.trim()} ${estado.apelido.trim()}`;
+
   const confirmar = async () => {
     const e = validarLead({
-      nome: estado.nome,
+      nome: nomeCompleto,
       telefone: estado.telefone,
       provincia: estado.provincia,
       instituicao: estado.instituicao ?? undefined,
@@ -144,7 +181,7 @@ export function PreinscricaoWizard() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nome: estado.nome.trim(),
+          nome: nomeCompleto,
           telefone: estado.telefone.trim(),
           provincia: estado.provincia,
           instituicao: estado.instituicao,
@@ -158,49 +195,35 @@ export function PreinscricaoWizard() {
       const data = (await res.json()) as { referencia?: string; error?: string };
       if (!res.ok || !data.referencia) throw new Error(data.error ?? "Não foi possível guardar o registo.");
 
+      const dados = {
+        nome: estado.nome.trim(),
+        apelido: estado.apelido.trim(),
+        telefone: estado.telefone.trim(),
+        provincia: estado.provincia,
+      };
+      guardarDadosPessoais({ ...dados, referencia: data.referencia });
+
       const link = linkWhatsApp({
         referencia: data.referencia,
-        nome: estado.nome.trim(),
-        telefone: estado.telefone.trim(),
+        nome: nomeCompleto,
+        telefone: dados.telefone,
         cidade: estado.provincia,
         instituicao: estado.instituicao,
         modalidade: estado.modalidade,
         cursoNome: estado.curso.nome,
       });
-      setConcluido({ referencia: data.referencia, link });
-      window.open(link, "_blank", "noopener,noreferrer");
+      setConcluido({
+        referencia: data.referencia,
+        link,
+        registo: urlRegisto(estado.instituicao, dados),
+        instituicao: estado.instituicao,
+      });
     } catch (err) {
       setErroGeral(err instanceof Error ? err.message : "Ocorreu um erro. Tente novamente.");
     } finally {
       setEnviando(false);
     }
   };
-
-  if (concluido) {
-    return (
-      <Card>
-        <div className="flex flex-col items-center py-6 text-center">
-          <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-success/15 text-success">
-            <CheckCircle2 className="h-9 w-9" />
-          </div>
-          <h2 className="font-display text-2xl font-bold text-darkBlue">Pré-inscrição feita com sucesso!</h2>
-          <p className="mt-2 max-w-sm text-muted-foreground">
-            A sua pré-inscrição foi registada. A sua referência é{" "}
-            <span className="font-semibold text-foreground">{concluido.referencia}</span>. Para concluir, envie a mensagem
-            no WhatsApp à equipa da {estado.instituicao}. Se o WhatsApp não abriu, use o botão abaixo.
-          </p>
-          <a
-            href={concluido.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 text-base font-semibold text-white shadow-card transition hover:brightness-95 sm:w-auto"
-          >
-            <MessageCircle className="h-5 w-5" /> Concluir no WhatsApp
-          </a>
-        </div>
-      </Card>
-    );
-  }
 
   return (
     <>
@@ -279,6 +302,14 @@ export function PreinscricaoWizard() {
       <p className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4" /> Os seus dados são usados apenas para processar a sua pré-inscrição e para contacto sobre a formação.
       </p>
+      {concluido && (
+        <ModalConclusao
+          referencia={concluido.referencia}
+          instituicao={concluido.instituicao}
+          urlRegisto={concluido.registo}
+          linkWhatsapp={concluido.link}
+        />
+      )}
     </>
   );
 }
@@ -349,16 +380,28 @@ type PassoProps = {
 function PassoDados({ estado, atualizar, erros }: PassoProps) {
   return (
     <div className="space-y-5">
-      <Campo label="Nome completo" erro={erros.nome} icon={<User className="h-4 w-4 text-primary" />}>
-        <input
-          className={inputClass}
-          autoComplete="name"
-          placeholder="Nome completo"
-          value={estado.nome}
-          aria-invalid={!!erros.nome}
-          onChange={(e) => atualizar({ nome: e.target.value })}
-        />
-      </Campo>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Campo label="Nome" erro={erros.nome} icon={<User className="h-4 w-4 text-primary" />}>
+          <input
+            className={inputClass}
+            autoComplete="given-name"
+            placeholder="Ex.: Maria"
+            value={estado.nome}
+            aria-invalid={!!erros.nome}
+            onChange={(e) => atualizar({ nome: e.target.value })}
+          />
+        </Campo>
+        <Campo label="Apelido" erro={erros.apelido} icon={<User className="h-4 w-4 text-primary" />}>
+          <input
+            className={inputClass}
+            autoComplete="family-name"
+            placeholder="Ex.: Mabunda"
+            value={estado.apelido}
+            aria-invalid={!!erros.apelido}
+            onChange={(e) => atualizar({ apelido: e.target.value })}
+          />
+        </Campo>
+      </div>
 
       <Campo label="Número de telefone / WhatsApp" erro={erros.telefone} icon={<Phone className="h-4 w-4 text-primary" />}>
         <input
@@ -621,7 +664,7 @@ function PassoCurso({ estado, atualizar, erros }: PassoProps) {
 
 function PassoConfirmacao({ estado, atualizar, erros }: PassoProps) {
   const linhas: [string, string][] = [
-    ["Nome", estado.nome.trim()],
+    ["Nome", `${estado.nome.trim()} ${estado.apelido.trim()}`],
     ["Contacto", estado.telefone.trim()],
     ["Província", estado.provincia],
     ["Instituição", estado.instituicao ?? "—"],
